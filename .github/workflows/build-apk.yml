@@ -20,6 +20,14 @@ jobs:
         run: |
           flutter create --org com.autoreply --platforms android auto_reply
           cp -r AutoReply_Flutter/overlay/. auto_reply/
+          sed -i 's/getBoolean("android.isGroupConversation", false) ||/getBoolean("android.isGroupConversation", false)/; /android.conversationTitle/d' auto_reply/android/app/src/main/kotlin/com/autoreply/auto_reply/AutoReplyService.kt
+      - name: Set app icon
+        working-directory: auto_reply
+        run: |
+          cp ../icon.png icon.png
+          flutter pub add dev:flutter_launcher_icons
+          printf '\nflutter_launcher_icons:\n  android: true\n  image_path: "icon.png"\n' >> pubspec.yaml
+          dart run flutter_launcher_icons
       - name: Build APK
         working-directory: auto_reply
         run: |
