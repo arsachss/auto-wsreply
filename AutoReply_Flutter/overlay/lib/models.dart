@@ -17,6 +17,13 @@ const Map<String, String> matchTypes = {
   'all': 'Every message',
 };
 
+/// Who a rule applies to.
+const Map<String, String> contactModes = {
+  'any': 'Everyone',
+  'only': 'Only these contacts',
+  'except': 'Everyone except',
+};
+
 String appLabel(String pkg) => supportedApps[pkg] ?? pkg;
 
 class ReplyRule {
@@ -25,6 +32,8 @@ class ReplyRule {
   String matchType;
   List<String> keywords;
   String reply;
+  String contactMode;
+  List<String> contacts; // names or phone numbers
 
   ReplyRule({
     required this.id,
@@ -32,7 +41,10 @@ class ReplyRule {
     this.matchType = 'contains',
     List<String>? keywords,
     this.reply = '',
-  }) : keywords = keywords ?? [];
+    this.contactMode = 'any',
+    List<String>? contacts,
+  })  : keywords = keywords ?? [],
+        contacts = contacts ?? [];
 
   factory ReplyRule.newRule() =>
       ReplyRule(id: DateTime.now().microsecondsSinceEpoch.toString());
@@ -43,6 +55,8 @@ class ReplyRule {
         matchType: j['matchType'] as String? ?? 'contains',
         keywords: (j['keywords'] as List?)?.map((e) => e.toString()).toList() ?? [],
         reply: j['reply'] as String? ?? '',
+        contactMode: j['contactMode'] as String? ?? 'any',
+        contacts: (j['contacts'] as List?)?.map((e) => e.toString()).toList() ?? [],
       );
 
   Map<String, dynamic> toJson() => {
@@ -51,13 +65,24 @@ class ReplyRule {
         'matchType': matchType,
         'keywords': keywords,
         'reply': reply,
+        'contactMode': contactMode,
+        'contacts': contacts,
       };
 
   ReplyRule copy() => ReplyRule.fromJson(toJson());
 
-  String get summary => matchType == 'all'
-      ? 'Every message'
-      : '${matchTypes[matchType] ?? matchType}: ${keywords.join(', ')}';
+  String get summary {
+    final what = matchType == 'all'
+        ? 'Every message'
+        : '${matchTypes[matchType] ?? matchType}: ${keywords.join(', ')}';
+    if (contactMode == 'only' && contacts.isNotEmpty) {
+      return '$what · only ${contacts.join(', ')}';
+    }
+    if (contactMode == 'except' && contacts.isNotEmpty) {
+      return '$what · except ${contacts.join(', ')}';
+    }
+    return what;
+  }
 }
 
 class AppConfig {

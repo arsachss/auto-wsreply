@@ -20,20 +20,25 @@ class RuleEditorPage extends StatefulWidget {
 class _RuleEditorPageState extends State<RuleEditorPage> {
   final _formKey = GlobalKey<FormState>();
   late String _matchType;
+  late String _contactMode;
   late final TextEditingController _keywords;
+  late final TextEditingController _contacts;
   late final TextEditingController _reply;
 
   @override
   void initState() {
     super.initState();
     _matchType = widget.rule.matchType;
+    _contactMode = widget.rule.contactMode;
     _keywords = TextEditingController(text: widget.rule.keywords.join(', '));
+    _contacts = TextEditingController(text: widget.rule.contacts.join(', '));
     _reply = TextEditingController(text: widget.rule.reply);
   }
 
   @override
   void dispose() {
     _keywords.dispose();
+    _contacts.dispose();
     _reply.dispose();
     super.dispose();
   }
@@ -55,6 +60,8 @@ class _RuleEditorPageState extends State<RuleEditorPage> {
           matchType: _matchType,
           keywords: _matchType == 'all' ? [] : _parseKeywords(_keywords.text),
           reply: _reply.text.trim(),
+          contactMode: _contactMode,
+          contacts: _contactMode == 'any' ? [] : _parseKeywords(_contacts.text),
         ),
       ),
     );
@@ -119,6 +126,36 @@ class _RuleEditorPageState extends State<RuleEditorPage> {
               ),
               const SizedBox(height: 20),
             ],
+            Text('From…', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: contactModes.entries
+                  .map((e) => ChoiceChip(
+                        label: Text(e.value),
+                        selected: _contactMode == e.key,
+                        onSelected: (_) => setState(() => _contactMode = e.key),
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 12),
+            if (_contactMode != 'any') ...[
+              TextFormField(
+                controller: _contacts,
+                decoration: const InputDecoration(
+                  labelText: 'Names or phone numbers',
+                  helperText: 'Separate with commas, e.g. Ali, 0123456789\n'
+                      'Saved contacts: type the name exactly as saved in your phone',
+                  helperMaxLines: 3,
+                  border: OutlineInputBorder(),
+                ),
+                validator: (v) =>
+                    _parseKeywords(v).isEmpty ? 'Add at least one name or number' : null,
+              ),
+              const SizedBox(height: 12),
+            ],
+            const SizedBox(height: 8),
             TextFormField(
               controller: _reply,
               minLines: 3,
